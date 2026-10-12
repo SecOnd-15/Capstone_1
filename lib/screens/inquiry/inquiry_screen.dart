@@ -260,17 +260,6 @@ class _InquiryScreenState extends State<InquiryScreen> {
             color: Colors.white,
           ),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.home_rounded, color: Colors.white70, size: 18),
-            label: const Text(
-              'Home',
-              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
       body: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
