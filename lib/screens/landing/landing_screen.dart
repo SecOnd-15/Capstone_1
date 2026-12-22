@@ -12,6 +12,7 @@ import '../admin/admin_main_navigation.dart';
 import '../inquiry/inquiry_screen.dart';
 import 'chatbot.dart';
 import 'farm_map_viewer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class FarmProduct {
   final String id;
@@ -1741,6 +1742,28 @@ class _LandingScreenState extends State<LandingScreen> {
     );
   }
 
+  Future<void> _openGoogleMapsLocation(BuildContext context) async {
+    final Uri googleMapsUrl = Uri.parse('https://www.google.com/maps/search/?api=1&query=7.3167,125.4833');
+    try {
+      final launched = await launchUrl(
+        googleMapsUrl,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        await launchUrl(googleMapsUrl);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not open Google Maps: $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
   Widget _buildFarmMapPreviewCard(BuildContext context) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -1762,150 +1785,268 @@ class _LandingScreenState extends State<LandingScreen> {
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
-        child: InkWell(
-          onTap: () => FarmMapViewerScreen.show(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Map Image Window Preview with Hero
-              Stack(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Map Image Window & Explore prompt
+            InkWell(
+              onTap: () => FarmMapViewerScreen.show(context),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: 145,
-                    width: double.infinity,
-                    child: Hero(
-                      tag: 'gran_verde_farm_map_hero',
-                      child: Image.asset(
-                        'assets/images/farm_map.jpg',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: const Color(0xFFE8F5E9),
-                            child: const Center(
-                              child: Icon(Icons.map_rounded, size: 40, color: AppColors.primary),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  // Gradient Overlay for readability
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.1),
-                            Colors.black.withValues(alpha: 0.65),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Top Left Badge
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1B5E20).withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.map_rounded, color: AppColors.accent, size: 12),
-                          SizedBox(width: 4),
-                          Text(
-                            'Agroforest Map & Layout',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Bottom Tap Prompt on Image
-                  Positioned(
-                    bottom: 10,
-                    left: 12,
-                    right: 12,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Palm Oasis • Cacao Groves • Gardens • Trails',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                              shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                  // Map Image Window Preview with Hero
+                  Stack(
+                    children: [
+                      SizedBox(
+                        height: 145,
+                        width: double.infinity,
+                        child: Hero(
+                          tag: 'gran_verde_farm_map_hero',
+                          child: Image.asset(
+                            'assets/images/farm_map.jpg',
+                            fit: BoxFit.cover,
+                            alignment: Alignment.center,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: const Color(0xFFE8F5E9),
+                                child: const Center(
+                                  child: Icon(Icons.map_rounded, size: 40, color: AppColors.primary),
+                                ),
+                              );
+                            },
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      ),
+                      // Gradient Overlay for readability
+                      Positioned.fill(
+                        child: Container(
                           decoration: BoxDecoration(
-                            color: AppColors.accent,
-                            borderRadius: BorderRadius.circular(20),
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.black.withValues(alpha: 0.1),
+                                Colors.black.withValues(alpha: 0.65),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Top Left Badge
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1B5E20).withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.zoom_in_rounded, size: 13, color: AppColors.primaryDark),
-                              SizedBox(width: 3),
+                              Icon(Icons.map_rounded, color: AppColors.accent, size: 12),
+                              SizedBox(width: 4),
                               Text(
-                                'Explore Map',
+                                'Agroforest Map & Layout',
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                      ),
+                      // Bottom Tap Prompt on Image
+                      Positioned(
+                        bottom: 10,
+                        left: 12,
+                        right: 12,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Palm Oasis • Cacao Groves • Gardens • Trails',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                  shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: AppColors.accent,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.zoom_in_rounded, size: 13, color: AppColors.primaryDark),
+                                  SizedBox(width: 3),
+                                  Text(
+                                    'Explore Map',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Footer text bar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.touch_app_rounded, color: AppColors.primary, size: 16),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Tap to inspect farm zones, cacao trail pathways, and facilities',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.primary, size: 12),
                       ],
                     ),
                   ),
                 ],
               ),
-              // Footer text bar
-              Padding(
+            ),
+
+            // Divider separating Map visual from Google Maps GPS coordinates
+            Container(
+              height: 1,
+              color: const Color(0xFF2E7D32).withValues(alpha: 0.15),
+            ),
+
+            // Farm Location Bar with Google Maps Direct Link
+            InkWell(
+              onTap: () => _openGoogleMapsLocation(context),
+              child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                color: const Color(0xFFF1F8E9).withValues(alpha: 0.7),
                 child: Row(
                   children: [
-                    const Icon(Icons.touch_app_rounded, color: AppColors.primary, size: 16),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Tap to inspect farm zones, cacao trail pathways, and facilities',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary,
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFE53935).withValues(alpha: 0.35),
                         ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.red.withValues(alpha: 0.1),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.location_on_rounded,
+                        color: Color(0xFFE53935),
+                        size: 18,
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded, color: AppColors.primary, size: 12),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Farm Location: ',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(
+                                '7.3167, 125.4833',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF1B5E20),
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: 1),
+                          Text(
+                            'Gran Verde Cacao Farm • Davao del Norte',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 10.5,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2E7D32),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF1B5E20).withValues(alpha: 0.22),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.directions_rounded, color: Colors.white, size: 14),
+                          SizedBox(width: 4),
+                          Text(
+                            'Google Maps',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(Icons.arrow_outward_rounded, color: Colors.white, size: 11),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

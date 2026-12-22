@@ -35,6 +35,37 @@ class InquiryEntry {
     this.adminResponse,
   });
 
+  InquiryEntry copyWith({
+    String? visitorName,
+    String? email,
+    String? phone,
+    String? placeOfOrigin,
+    String? interestTopic,
+    String? preferredDate,
+    int? estimatedGuests,
+    String? message,
+    String? sourceAdvertisement,
+    InquiryStatusType? status,
+    String? adminResponse,
+  }) {
+    return InquiryEntry(
+      id: id,
+      inquiryRef: inquiryRef,
+      visitorName: visitorName ?? this.visitorName,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      placeOfOrigin: placeOfOrigin ?? this.placeOfOrigin,
+      interestTopic: interestTopic ?? this.interestTopic,
+      preferredDate: preferredDate ?? this.preferredDate,
+      estimatedGuests: estimatedGuests ?? this.estimatedGuests,
+      message: message ?? this.message,
+      sourceAdvertisement: sourceAdvertisement ?? this.sourceAdvertisement,
+      status: status ?? this.status,
+      createdAt: createdAt,
+      adminResponse: adminResponse ?? this.adminResponse,
+    );
+  }
+
   String get statusDisplay {
     switch (status) {
       case InquiryStatusType.newInquiry:
@@ -89,6 +120,14 @@ class InquiryStore extends ChangeNotifier {
       if (response != null) {
         _inquiries[idx].adminResponse = response;
       }
+      notifyListeners();
+    }
+  }
+
+  void updateInquiry(InquiryEntry updated) {
+    final idx = _inquiries.indexWhere((i) => i.id == updated.id);
+    if (idx != -1) {
+      _inquiries[idx] = updated;
       notifyListeners();
     }
   }

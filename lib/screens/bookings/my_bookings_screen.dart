@@ -49,10 +49,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         backgroundColor: AppColors.background,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: IconButton(
-            icon: const Icon(Icons.menu_rounded, color: AppColors.textPrimary),
-            onPressed: () => widget.scaffoldKey?.currentState?.openDrawer(),
-          ),
+          leading: Navigator.canPop(context)
+              ? IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+                  onPressed: () => Navigator.pop(context),
+                )
+              : null,
           title: const Text(
             'My Bookings & Inquiries',
             style: TextStyle(

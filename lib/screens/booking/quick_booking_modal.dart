@@ -29,6 +29,7 @@ class QuickBookingModal extends StatefulWidget {
 
 class _QuickBookingModalState extends State<QuickBookingModal> {
   int _visitors = 1;
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 3));
   String? _selectedSlot;
   final Set<String> _selectedAddOnIds = {};
   String _paymentMethod = 'GCash';
@@ -60,6 +61,45 @@ class _QuickBookingModalState extends State<QuickBookingModal> {
     _refNumberController.addListener(() {
       setState(() {});
     });
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate.isBefore(now) ? now : _selectedDate,
+      firstDate: now,
+      lastDate: now.add(const Duration(days: 365)),
+      helpText: 'Select date',
+      confirmText: 'OK',
+      cancelText: 'Cancel',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF1B4D3E),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF1F2937),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
   }
 
   @override
@@ -146,12 +186,13 @@ class _QuickBookingModalState extends State<QuickBookingModal> {
         .map((a) => a.name)
         .toList();
 
+    final formattedDate = _formatDate(_selectedDate);
     final newBooking = Booking(
       id: 'bk_${DateTime.now().millisecondsSinceEpoch}',
       experience: widget.experience,
       date: _selectedSlot != null
-          ? '${widget.experience.availableDates.isNotEmpty ? widget.experience.availableDates.first : 'Today'} ($_selectedSlot)'
-          : 'Next Available Date',
+          ? '$formattedDate ($_selectedSlot)'
+          : formattedDate,
       guests: _visitors,
       baseSubtotal: _baseSubtotal,
       addOnsTotal: _addOnsTotal,
@@ -255,6 +296,7 @@ class _QuickBookingModalState extends State<QuickBookingModal> {
               ),
               const SizedBox(height: 16),
               _buildDialogRow('Tour', booking.experience.title),
+              _buildDialogRow('Date & Time', booking.date),
               _buildDialogRow('Total Paid', _formatPrice(booking.totalPrice)),
               _buildDialogRow('Guests', '${booking.guests} Person(s)'),
               _buildDialogRow('Method', booking.paymentMethod),
@@ -488,10 +530,103 @@ class _QuickBookingModalState extends State<QuickBookingModal> {
                   ),
                   const SizedBox(height: 18),
 
-                  // 2. ARRIVAL SLOT Section
+                  // 2. TOUR DATE / SCHEDULING CALENDAR Section
                   Row(
                     children: [
-                      Icon(Icons.access_time, size: 15, color: const Color(0xFFB4831B)),
+                      const Icon(Icons.calendar_month_rounded, size: 15, color: Color(0xFFB4831B)),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'TOUR DATE',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                          color: Color(0xFF2D5A43),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => _selectDate(context),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFD1D5DB)),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1B4D3E).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.event_available_rounded, size: 20, color: Color(0xFF1B4D3E)),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Scheduled Date',
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 10.5,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _formatDate(_selectedDate),
+                                  style: const TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF111827),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1B4D3E).withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.edit_calendar_rounded, size: 14, color: Color(0xFF1B4D3E)),
+                                SizedBox(width: 4),
+                                Text(
+                                  'Change',
+                                  style: TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1B4D3E),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // 3. ARRIVAL SLOT Section
+                  Row(
+                    children: [
+                      const Icon(Icons.access_time, size: 15, color: Color(0xFFB4831B)),
                       const SizedBox(width: 6),
                       const Text(
                         'ARRIVAL SLOT',

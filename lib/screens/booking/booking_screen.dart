@@ -254,7 +254,7 @@ class _BookingScreenState extends State<BookingScreen> {
                   onPressed: () {
                     Navigator.pop(ctx);
                     Navigator.pop(context);
-                    Navigator.pushNamed(context, '/login');
+                    Navigator.of(context, rootNavigator: true).pushNamed('/login');
                   },
                   child: const Text(
                     'Want to track this reservation? Create or Sign in to your account →',

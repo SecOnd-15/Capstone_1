@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import '../../models/booking_model.dart';
 import '../../models/user_session.dart';
 import '../home/home_screen.dart';
 import '../experiences/experiences_screen.dart';
@@ -18,20 +19,153 @@ class _MainNavigationState extends State<MainNavigation> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 0;
 
-  List<Widget> get _screens => [
-    HomeScreen(scaffoldKey: _scaffoldKey),
-    ExperiencesScreen(scaffoldKey: _scaffoldKey),
-    MyBookingsScreen(scaffoldKey: _scaffoldKey),
-    ProfileScreen(scaffoldKey: _scaffoldKey),
-  ];
+  final List<GlobalKey<NavigatorState>> _navigatorKeys = List.generate(
+    4,
+    (_) => GlobalKey<NavigatorState>(),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    BookingStore.instance.addListener(_refresh);
+  }
+
+  @override
+  void dispose() {
+    BookingStore.instance.removeListener(_refresh);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildTabRoot(int index) {
+    switch (index) {
+      case 0:
+        return HomeScreen(
+          scaffoldKey: _scaffoldKey,
+          onNavigateTab: _handleBottomNavSelection,
+        );
+      case 1:
+        return ExperiencesScreen(scaffoldKey: _scaffoldKey);
+      case 2:
+        return MyBookingsScreen(scaffoldKey: _scaffoldKey);
+      case 3:
+      default:
+        return ProfileScreen(scaffoldKey: _scaffoldKey);
+    }
+  }
+
+  void _handleBottomNavSelection(int destIndex) {
+    if (destIndex == 4) {
+      _scaffoldKey.currentState?.openDrawer();
+      return;
+    }
+    if (destIndex == _currentIndex) {
+      _navigatorKeys[destIndex].currentState?.popUntil((route) => route.isFirst);
+      return;
+    }
+    setState(() {
+      _currentIndex = destIndex;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: _scaffoldKey,
-      drawerEnableOpenDragGesture: true,
-      drawer: _buildSideDrawer(context),
-      body: _screens[_currentIndex],
+    final activeBookingsCount = BookingStore.instance.upcomingAndPending.length;
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final nav = _navigatorKeys[_currentIndex].currentState;
+        if (nav != null && nav.canPop()) {
+          nav.pop();
+        } else if (_currentIndex != 0) {
+          setState(() => _currentIndex = 0);
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        drawerEnableOpenDragGesture: true,
+        drawer: _buildSideDrawer(context),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: List.generate(4, (index) {
+            return Navigator(
+              key: _navigatorKeys[index],
+              onGenerateRoute: (settings) {
+                return MaterialPageRoute(
+                  builder: (_) => _buildTabRoot(index),
+                );
+              },
+            );
+          }),
+        ),
+        bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 10,
+              offset: const Offset(0, -2),
+            ),
+          ],
+          border: Border(
+            top: BorderSide(
+              color: AppColors.border.withValues(alpha: 0.6),
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          height: 64,
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          selectedIndex: _currentIndex,
+          onDestinationSelected: _handleBottomNavSelection,
+          indicatorColor: AppColors.primaryLight.withValues(alpha: 0.2),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined, size: 22),
+              selectedIcon: Icon(Icons.home_rounded, size: 22, color: AppColors.primary),
+              label: 'Home',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.explore_outlined, size: 22),
+              selectedIcon: Icon(Icons.explore_rounded, size: 22, color: AppColors.primary),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: activeBookingsCount > 0,
+                label: Text('$activeBookingsCount'),
+                child: const Icon(Icons.bookmark_border_rounded, size: 22),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: activeBookingsCount > 0,
+                label: Text('$activeBookingsCount'),
+                child: const Icon(Icons.bookmark_rounded, size: 22, color: AppColors.primary),
+              ),
+              label: 'Bookings',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded, size: 22),
+              selectedIcon: Icon(Icons.person_rounded, size: 22, color: AppColors.primary),
+              label: 'Profile',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.grid_view_rounded, size: 22),
+              selectedIcon: Icon(Icons.grid_view_rounded, size: 22, color: AppColors.primary),
+              label: 'Menu',
+            ),
+          ],
+        ),
+      ),
+    ),
     );
   }
 
@@ -230,8 +364,7 @@ class _MainNavigationState extends State<MainNavigation> {
                       ),
                       onTap: () {
                         _scaffoldKey.currentState?.closeDrawer();
-                        Navigator.push(
-                          context,
+                        _navigatorKeys[_currentIndex].currentState?.push(
                           MaterialPageRoute(
                             builder: (context) => const SmartConciergeScreen(),
                           ),
@@ -253,7 +386,7 @@ class _MainNavigationState extends State<MainNavigation> {
                     child: OutlinedButton.icon(
                       onPressed: () {
                         UserSession.instance.logout();
-                        Navigator.pushNamedAndRemoveUntil(context, '/landing', (route) => false);
+                        Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil('/landing', (route) => false);
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.error,
@@ -343,10 +476,8 @@ class _MainNavigationState extends State<MainNavigation> {
               )
             : null,
         onTap: () {
-          setState(() {
-            _currentIndex = index;
-          });
           _scaffoldKey.currentState?.closeDrawer();
+          _handleBottomNavSelection(index);
         },
       ),
     );

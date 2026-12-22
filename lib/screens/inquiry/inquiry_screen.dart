@@ -25,10 +25,10 @@ class _InquiryScreenState extends State<InquiryScreen> {
   late TextEditingController _originController;
   late TextEditingController _messageController;
 
-  String _selectedInterest = 'Tree-to-Bar Workshop';
+  Set<String> _selectedInterests = {'Tree-to-Bar Workshop'};
   String _selectedPurpose = 'Agri-tourism & Leisure';
   DateTime? _selectedDate;
-  int _guestCount = 2;
+  int _guestCount = 6;
   bool _isSubmitting = false;
 
   final List<String> _interestOptions = [
@@ -62,7 +62,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
 
     if (widget.initialInterest != null &&
         _interestOptions.contains(widget.initialInterest)) {
-      _selectedInterest = widget.initialInterest!;
+      _selectedInterests = {widget.initialInterest!};
     }
   }
 
@@ -114,6 +114,15 @@ class _InquiryScreenState extends State<InquiryScreen> {
 
   void _handleSubmit() {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedInterests.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select at least 1 topic of interest.'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
 
     setState(() => _isSubmitting = true);
 
@@ -127,7 +136,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
       email: _emailController.text.trim(),
       phone: _phoneController.text.trim(),
       placeOfOrigin: _originController.text.trim(),
-      interestTopic: _selectedInterest,
+      interestTopic: _selectedInterests.join(', '),
       preferredDate: _selectedDate != null ? _formatDate(_selectedDate!) : 'Flexible / TBD',
       estimatedGuests: _guestCount,
       message: _messageController.text.trim(),
@@ -404,22 +413,43 @@ class _InquiryScreenState extends State<InquiryScreen> {
                 title: '🌿 Nature of Inquiry & Interest',
                 subtitle: 'Select what you would like to explore or inquire about',
                 children: [
-                  const Text(
-                    'Topic of Interest *',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF374151),
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Topic of Interest * (Pick 1 or more)',
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF374151),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F4E31).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '${_selectedInterests.length} selected',
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF0F4E31),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: _interestOptions.map((opt) {
-                      final isSelected = _selectedInterest == opt;
-                      return ChoiceChip(
+                      final isSelected = _selectedInterests.contains(opt);
+                      return FilterChip(
                         label: Text(
                           opt,
                           style: TextStyle(
@@ -431,12 +461,28 @@ class _InquiryScreenState extends State<InquiryScreen> {
                         ),
                         selected: isSelected,
                         selectedColor: const Color(0xFF0F4E31),
+                        checkmarkColor: Colors.white,
                         backgroundColor: Colors.white,
                         side: BorderSide(
                           color: isSelected ? const Color(0xFF0F4E31) : const Color(0xFFD1D5DB),
                         ),
                         onSelected: (val) {
-                          if (val) setState(() => _selectedInterest = opt);
+                          setState(() {
+                            if (val) {
+                              _selectedInterests.add(opt);
+                            } else {
+                              if (_selectedInterests.length > 1) {
+                                _selectedInterests.remove(opt);
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Please select at least 1 topic of interest.'),
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              }
+                            }
+                          });
                         },
                       );
                     }).toList(),
@@ -538,7 +584,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text(
-                              'Estimated Guests',
+                              'Estimated Guests (Min. 6)',
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12.5,
@@ -558,8 +604,13 @@ class _InquiryScreenState extends State<InquiryScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   IconButton(
-                                    icon: const Icon(Icons.remove_circle_outline, size: 20, color: Color(0xFF0F4E31)),
-                                    onPressed: _guestCount > 1 ? () => setState(() => _guestCount--) : null,
+                                    icon: Icon(
+                                      Icons.remove_circle_outline,
+                                      size: 20,
+                                      color: _guestCount > 6 ? const Color(0xFF0F4E31) : Colors.grey.shade400,
+                                    ),
+                                    onPressed: _guestCount > 6 ? () => setState(() => _guestCount--) : null,
+                                    tooltip: _guestCount <= 6 ? 'Minimum 6 guests required' : 'Decrease guests',
                                   ),
                                   Text(
                                     '$_guestCount',
@@ -572,6 +623,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
                                   IconButton(
                                     icon: const Icon(Icons.add_circle_outline, size: 20, color: Color(0xFF0F4E31)),
                                     onPressed: () => setState(() => _guestCount++),
+                                    tooltip: 'Increase guests',
                                   ),
                                 ],
                               ),
@@ -633,25 +685,7 @@ class _InquiryScreenState extends State<InquiryScreen> {
                 ),
               ),
 
-              const SizedBox(height: 12),
-
-              Center(
-                child: TextButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Color(0xFF6B7280)),
-                  label: const Text(
-                    'Return to Homepage',
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
             ],
           ),
         ),

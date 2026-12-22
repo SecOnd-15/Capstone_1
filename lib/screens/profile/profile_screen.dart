@@ -108,7 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () {
                     UserSession.instance.logout();
-                    Navigator.pushNamedAndRemoveUntil(context, '/landing', (route) => false);
+                    Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil('/landing', (route) => false);
                   },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.error,
@@ -141,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.only(
-        top: MediaQuery.of(context).padding.top + 10,
+        top: MediaQuery.of(context).padding.top + 24,
         bottom: 32,
         left: 16,
         right: 16,
@@ -155,17 +155,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: const Icon(Icons.menu_rounded, color: Colors.white),
-                onPressed: () => widget.scaffoldKey?.currentState?.openDrawer(),
-              ),
-              const SizedBox(width: 48),
-            ],
-          ),
-          const SizedBox(height: 8),
           // Avatar
           Container(
             width: 90,
